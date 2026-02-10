@@ -1,25 +1,63 @@
 from google.adk.tools.crewai_tool import CrewaiTool
 from crewai_tools import RagTool
 
+INDUSTRY_STANDARD_VERSION = "2023-12"
+
+CORE_DOCUMENTS = [
+    {
+        "data_type": "pdf_file",
+        "source": "Standards/SASB-Conceptual-Framework.pdf",
+        "metadata": {
+            "name": "SASB-Conceptual-Framework",
+            "document_type": "core_document",
+        },
+    },
+    {
+        "data_type": "pdf_file",
+        "source": "Standards/SASB-Standards-Application-Guidance-2018-10.pdf",
+        "metadata": {
+            "name": "SASB-Standards-Application-Guidance-2018-10",
+            "document_type": "core_document",
+        },
+    },
+    {
+        "data_type": "pdf_file",
+        "source": "Standards/sasb-taxonomy-2024-11-07.pdf",
+        "metadata": {
+            "name": "sasb-taxonomy-2024-11-07",
+            "document_type": "core_document",
+        },
+    },
+    {
+        "data_type": "json",
+        "source": "Standards/SASB_Industry_Data.json",
+        "metadata": {
+            "name": "SASB_Industry_Data",
+            "document_type": "industry_mapping",
+        },
+    },
+]
+
+
+def _build_industry_metadata(meta: dict) -> dict:
+    return {
+        "industry_name": meta["industry_name"],
+        "sector_name": meta["sector_name"],
+        "file_name": meta["file_name"],
+        "version": INDUSTRY_STANDARD_VERSION,
+        "document_type": "industry_standard",
+    }
+
+
 rag_tool = RagTool()
 
 # Upload the core documents to the vector store
-rag_tool.add(data_type="pdf_file", source="Standards/SASB-Conceptual-Framework.pdf", metadata={
-    "name": "SASB-Conceptual-Framework",
-    "document_type": "core_document"
-})
-rag_tool.add(data_type="pdf_file", source="Standards/SASB-Standards-Application-Guidance-2018-10.pdf", metadata={
-    "name": "SASB-Standards-Application-Guidance-2018-10",
-    "document_type": "core_document"
-})
-rag_tool.add(data_type="pdf_file", source="Standards/sasb-taxonomy-2024-11-07.pdf", metadata={
-    "name": "sasb-taxonomy-2024-11-07",
-    "document_type": "core_document"
-})
-rag_tool.add(data_type="json", source="Standards/SASB_Industry_Data.json", metadata={
-    "name": "SASB_Industry_Data",
-    "document_type": "industry_mapping"
-})
+for document in CORE_DOCUMENTS:
+    rag_tool.add(
+        data_type=document["data_type"],
+        source=document["source"],
+        metadata=document["metadata"],
+    )
 
 # Industry PDF metadata mapping (sector, industry, file, version)
 industry_metadata = [
@@ -117,13 +155,7 @@ for meta in industry_metadata:
     rag_tool.add(
         data_type="pdf_file",
         source=f"Standards/{meta['file_name']}",
-        metadata={
-            "industry_name": meta["industry_name"],
-            "sector_name": meta["sector_name"],
-            "file_name": meta["file_name"],
-            "version": "2023-12",
-            "document_type": "industry_standard"
-        }
+        metadata=_build_industry_metadata(meta),
     )
 
 file_search = CrewaiTool(
